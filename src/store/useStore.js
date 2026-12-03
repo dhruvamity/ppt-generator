@@ -91,7 +91,9 @@ export const useStore = create(
                     const source = parseLocalText(rawText);
                     const hasLessonContent = source.some(slide => slide.kind || slide.figure || slide.notes);
                     // Lesson blocks and embedded images are edited locally and do not go to the formatter.
-                    const data = hasLessonContent ? source : await generateSlideData(rawText, token);
+                    const data = hasLessonContent
+                        ? source
+                        : await generateSlideData(rawText, token, source.length || undefined);
                     if (get().rawText !== rawText) {
                         set({ isParsing: false });
                         return;
