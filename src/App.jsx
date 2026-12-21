@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
 import {
     TaskChooseOrganization,
     TaskResetPassword,
@@ -7,6 +7,7 @@ import {
     useAuth,
     useSession,
 } from '@clerk/clerk-react';
+import { Sparkles } from 'lucide-react';
 import TopNavBar from './components/TopNavBar';
 import Landing from './pages/Landing';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -84,29 +85,63 @@ function SessionTasksRoute() {
     );
 }
 
+function AppShell() {
+    const location = useLocation();
+    const isLanding = location.pathname === '/';
+
+    return (
+        <div className="bg-background text-on-background font-body-md min-h-screen flex flex-col relative overflow-x-hidden selection:bg-primary-container selection:text-on-primary-container">
+            <TopNavBar />
+
+            <Routes>
+                <Route path="/" element={<HomeRoute />} />
+                <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                <Route path="/generator" element={<ProtectedRoute><Generator /></ProtectedRoute>} />
+                <Route path="/templates" element={<ProtectedRoute><Templates /></ProtectedRoute>} />
+                <Route path="/thumbnails" element={<ProtectedRoute><ThumbnailStudio /></ProtectedRoute>} />
+                <Route path="/session-tasks" element={<SessionTasksRoute />} />
+                <Route path="*" element={<NotFound />} />
+            </Routes>
+
+            {!isLanding && (
+                <footer className="mt-auto w-full border-t border-outline-variant bg-surface-container-lowest/70">
+                    <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-on-surface-variant">
+                        <div className="flex items-center gap-4">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-on-surface">
+                                <Sparkles size={13} className="text-primary" aria-hidden="true" /> Deckful Studio
+                            </span>
+                            <Link to="/dashboard" className="hover:text-primary transition-colors">Dashboard</Link>
+                            <Link to="/generator" className="hover:text-primary transition-colors">Generator</Link>
+                            <Link to="/templates" className="hover:text-primary transition-colors">Templates</Link>
+                            <Link to="/thumbnails" className="hover:text-primary transition-colors">Thumbnails</Link>
+                        </div>
+                        <span>Made With Love From Dhruv sir</span>
+                    </div>
+                </footer>
+            )}
+
+            <Toaster
+                position="bottom-right"
+                toastOptions={{
+                    style: {
+                        background: '#16171a',
+                        color: '#f3f2ee',
+                        border: '1px solid rgba(255,255,255,0.1)',
+                        borderRadius: '14px',
+                        fontSize: '13px',
+                        boxShadow: '0 20px 40px -16px rgba(0,0,0,0.65)',
+                    },
+                }}
+            />
+        </div>
+    );
+}
+
 export default function App() {
     return (
         <ErrorBoundary>
             <Router>
-                <div className="bg-background text-on-background font-body-md min-h-screen flex flex-col relative overflow-x-hidden selection:bg-primary-container selection:text-on-primary-container">
-                    <TopNavBar />
-                    
-                    <Routes>
-                        <Route path="/" element={<HomeRoute />} />
-                        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-                        <Route path="/generator" element={<ProtectedRoute><Generator /></ProtectedRoute>} />
-                        <Route path="/templates" element={<ProtectedRoute><Templates /></ProtectedRoute>} />
-                        <Route path="/thumbnails" element={<ProtectedRoute><ThumbnailStudio /></ProtectedRoute>} />
-                        <Route path="/session-tasks" element={<SessionTasksRoute />} />
-                        <Route path="*" element={<NotFound />} />
-                    </Routes>
-
-                    <footer className="mt-auto w-full px-6 py-3 text-right text-xs text-on-surface-variant/70">
-                        Made With Love From Dhruv sir
-                    </footer>
-
-                    <Toaster position="bottom-right" />
-                </div>
+                <AppShell />
             </Router>
         </ErrorBoundary>
     );

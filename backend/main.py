@@ -1,19 +1,24 @@
 from fastapi import FastAPI, Request, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, TypeAdapter
 from typing import List, Optional
 import os
 import re
 import json
+import logging
 import urllib.request
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 from jose import jwt, JWTError
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import razorpay
 import httpx
 
 app = FastAPI()
+logger = logging.getLogger(__name__)
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
+GROQ_MODELS = {DEFAULT_GROQ_MODEL, "qwen/qwen3.8-27b"}
 
 app.add_middleware(
     CORSMiddleware,
@@ -113,6 +118,7 @@ def sanitize_math(text: str) -> str:
 
 class GenerateRequest(BaseModel):
     rawText: str
+    expectedQuestionCount: Optional[int] = Field(default=None, gt=0)
 
 class OptionSchema(BaseModel):
     label: Optional[str] = None
@@ -127,6 +133,32 @@ class SlideSchema(BaseModel):
     topic: Optional[str] = None
     answer: Optional[str] = None
     solution: Optional[str] = None
+
+
+slide_list = TypeAdapter(list[SlideSchema])
+
+
+def strict_object(properties):
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
+
+
+groq_question_schema = strict_object({
+    **{field: {"type": "string"} for field in (
+        "qText", "context", "topic", "tag", "answer", "solution",
+    )},
+    "options": {
+        "type": "array",
+        "items": strict_object({"label": {"type": "string"}, "text": {"type": "string"}}),
+    },
+})
+groq_response_schema = strict_object({
+    "questions": {"type": "array", "items": groq_question_schema},
+})
 
 
 # Initialize Razorpay Client
@@ -201,25 +233,13 @@ async def razorpay_webhook(request: Request):
     
     return {"status": "success"}
 
-@app.post("/api/generate")
-async def generate_slides(request: GenerateRequest, user=Depends(verify_token)):
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        raise HTTPException(status_code=500, detail="Gemini API Key missing on backend")
-
-    # JSON response schemas are only available on the Gemini Developer API's
-    # v1beta endpoint; the SDK otherwise defaults to the stable v1 endpoint.
-    client = genai.Client(
-        api_key=api_key,
-        http_options=types.HttpOptions(api_version="v1beta"),
-    )
-    
+def formatter_prompt(raw_text: str, output_format: str) -> str:
     # Some clipboard paths turn the two-character LaTeX sequence "\\f" into a
     # form-feed control character. Restore the common \frac corruption before
     # sending the source to the model so the numerator and denominator survive.
-    source_text = request.rawText.replace("\x0crac", r"\frac")
+    source_text = raw_text.replace("\x0crac", r"\frac")
 
-    prompt = f"""You are an educational question formatter. Parse the source into a JSON array with one object per question.
+    return f"""You are an educational question formatter. {output_format}
 
 CONTENT PRESERVATION:
 1. Preserve every question in its original order, every answer choice, shared passage, chart description, table, and stated value from the source. Never drop or invent source material.
@@ -257,58 +277,134 @@ ANSWERS AND SOLUTIONS:
 Raw text:
 {source_text}"""
 
-    try:
-        response = client.models.generate_content(
-            model='gemini-2.5-flash',
+
+async def format_with_groq(raw_text, api_key):
+    model = os.environ.get("GROQ_MODEL", "").strip() or DEFAULT_GROQ_MODEL
+    if model not in GROQ_MODELS:
+        raise ValueError("Unsupported Groq formatting model")
+
+    prompt = formatter_prompt(
+        raw_text,
+        'Return one JSON object with a "questions" array containing one object per question. '
+        "Use empty strings for absent text fields and an empty array for absent choices.",
+    )
+    async with httpx.AsyncClient(timeout=httpx.Timeout(25.0, connect=5.0)) as client:
+        response = await client.post(
+            GROQ_URL,
+            headers={"Authorization": f"Bearer {api_key}"},
+            json={
+                "model": model,
+                "messages": [{"role": "user", "content": prompt}],
+                "reasoning_effort": "low",
+                "response_format": {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": "formatted_questions",
+                        "strict": True,
+                        "schema": groq_response_schema,
+                    },
+                },
+            },
+        )
+        response.raise_for_status()
+
+    choice = response.json()["choices"][0]
+    if choice["finish_reason"] != "stop":
+        raise ValueError("Groq did not finish formatting")
+    return json.loads(choice["message"]["content"])["questions"]
+
+
+async def format_with_gemini(raw_text, api_key):
+    prompt = formatter_prompt(raw_text, "Return a JSON array with one object per question.")
+    # Gemini 3.5 Flash-Lite replaces the retired Gemini 2.5 Flash endpoint.
+    async with genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(api_version="v1beta"),
+    ).aio as client:
+        response = await client.models.generate_content(
+            model="gemini-3.5-flash-lite",
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 response_schema=list[SlideSchema],
-            )
+            ),
         )
-        
-        # Safely strip markdown block wrappers if present
-        raw_text = response.text.strip()
-        if raw_text.startswith("```json"):
-            raw_text = raw_text[7:]
-        elif raw_text.startswith("```"):
-            raw_text = raw_text[3:]
-        if raw_text.endswith("```"):
-            raw_text = raw_text[:-3]
-        raw_text = raw_text.strip()
-        
-        raw_data = json.loads(raw_text)
-        
-        processed_data = []
-        for i, slide in enumerate(raw_data):
-            slide["badge"] = f"Q.{i + 1}"
-            slide["tag"] = slide.get("tag") or "PRACTICE"
-            slide["qText"] = sanitize_math(slide.get("qText") or "")
-            slide["qText"] = re.sub(
-                r'^\s*(?:Q(?:uestion)?\.?\s*\d+|Question\s+\d+)\s*[:.)-]?\s*(?:MCQ\b\s*)?',
-                '',
-                slide["qText"],
-                flags=re.IGNORECASE,
-            )
-            slide["context"] = sanitize_math(slide.get("context") or "")
-            slide["topic"] = slide.get("topic") or "General Practice"
-            
-            options = []
-            for opt in slide.get("options") or []:
-                opt_label = re.sub(r'[()]', '', str(opt.get("label") or ""))
-                options.append({
-                    "label": opt_label,
-                    "text": sanitize_math(opt.get("text") or "")
-                })
-            slide["options"] = options
-            answer = str(slide.get("answer") or "").strip()
-            label = re.fullmatch(r"\(([A-Fa-f1-6])\)", answer) if options else None
-            slide["answer"] = label[1] if label else sanitize_math(answer)
-            slide["solution"] = sanitize_math(slide.get("solution") or "")
-            processed_data.append(slide)
+    if response.candidates and response.candidates[0].finish_reason not in (None, "STOP"):
+        raise ValueError("Gemini did not finish formatting")
+    raw_text = (response.text or "").strip()
+    raw_text = raw_text.removeprefix("```json").removeprefix("```").removesuffix("```")
+    return json.loads(raw_text)
 
-        return {"data": processed_data}
 
-    except Exception as e:
-        print(f"Error during generation: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+def normalize_questions(raw_data, expected_count):
+    questions = slide_list.validate_python(raw_data)
+    if not questions or (expected_count is not None and len(questions) != expected_count):
+        raise ValueError("Formatter returned an unexpected question count")
+
+    processed = []
+    for i, question in enumerate(questions, start=1):
+        text = re.sub(
+            r'^\s*(?:Q(?:uestion)?\.?\s*\d+|Question\s+\d+)\s*[:.)-]?\s*(?:MCQ\b\s*)?',
+            '',
+            sanitize_math(question.qText or ""),
+            flags=re.IGNORECASE,
+        )
+        if not text.strip():
+            raise ValueError("Formatter returned a blank question")
+
+        options = [
+            {
+                "label": re.sub(r"[()]", "", option.label or ""),
+                "text": sanitize_math(option.text or ""),
+            }
+            for option in question.options or []
+        ]
+        answer = (question.answer or "").strip()
+        label = re.fullmatch(r"\(([A-Fa-f1-6])\)", answer) if options else None
+        processed.append({
+            "badge": f"Q.{i}",
+            "tag": question.tag or "PRACTICE",
+            "qText": text,
+            "context": sanitize_math(question.context or ""),
+            "topic": question.topic or "General Practice",
+            "options": options,
+            "answer": label[1] if label else sanitize_math(answer),
+            "solution": sanitize_math(question.solution or ""),
+        })
+    return processed
+
+
+@app.post("/api/generate")
+async def generate_slides(request: GenerateRequest, user=Depends(verify_token)):
+    if not request.rawText.strip():
+        raise HTTPException(status_code=422, detail="Enter some questions to format.")
+
+    providers = (
+        ("GROQ_API_KEY", format_with_groq),
+        ("GEMINI_API_KEY", format_with_gemini),
+    )
+    attempted = False
+    provider_status = None
+    for env_var, format_text in providers:
+        api_key = os.environ.get(env_var, "").strip()
+        if not api_key:
+            continue
+        attempted = True
+        provider_status = None
+        try:
+            raw_data = await format_text(request.rawText, api_key)
+            return {"data": normalize_questions(raw_data, request.expectedQuestionCount)}
+        except httpx.HTTPStatusError as exc:
+            provider_status = exc.response.status_code
+        except errors.APIError as exc:
+            provider_status = exc.code
+        except (httpx.RequestError, ValueError, KeyError, IndexError, TypeError):
+            pass
+        # Provider errors may include user content or credential details.
+        logger.warning("Formatting failed using %s (upstream status: %s)", env_var, provider_status)
+
+    if not attempted:
+        raise HTTPException(status_code=503, detail="No AI formatting provider is configured.")
+    if provider_status == 429:
+        raise HTTPException(status_code=429, detail="AI formatting rate limit reached. Please try again.")
+    raise HTTPException(status_code=502, detail="AI formatting is unavailable or returned incomplete questions. Please try again.")

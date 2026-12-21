@@ -232,6 +232,22 @@ export const THEMES = {
         name: 'Retro Calculator', teaching: true, design: 'calculator', bold: true, description: 'The question number glows on an LCD display beside a full keypad. Fun for speed maths.',
         bgColor: '2B2F36', textWhite: 'F1F3F5', textBlack: '2B2F36', cyan: 'FFB020', purple: 'FFB020', gold: '9AE6B4', bgCard: '2B2F36', rule: '3D434C'
     },
+    'opennote-journal': {
+        name: 'Opennote Journal', teaching: true, design: 'opennote', description: 'Warm paper journal typography with an editorial index margin for calm lecture walkthroughs.',
+        bgColor: 'FAF8F5', textWhite: '161718', textBlack: 'FAF8F5', cyan: '004AC6', purple: '006A61', gold: 'B45309', bgCard: 'FAF8F5', rule: 'E2E1DC'
+    },
+    'chronicle-proof': {
+        name: 'Chronicle Proof', teaching: true, design: 'chronicle', description: 'Crisp gallery canvas with a Swiss margin rail and proofmark for derivations and theorems.',
+        bgColor: 'FFFFFF', textWhite: '111827', textBlack: 'FFFFFF', cyan: '2563EB', purple: '4338CA', gold: 'B45309', bgCard: 'FFFFFF', rule: 'E2E1DC'
+    },
+    'evergrid-pine': {
+        name: 'Evergrid Pine', teaching: true, design: 'evergrid', description: 'Deep evergreen slate with mint hierarchy and structured margin cards for seminar series.',
+        bgColor: '0B1A12', textWhite: 'F1F5F4', textBlack: '0B1A12', cyan: '34D399', purple: '10B981', gold: 'FBBF24', bgCard: '0B1A12', rule: '1E3A2B'
+    },
+    'linear-obsidian': {
+        name: 'Linear Obsidian', teaching: true, design: 'obsidian', bold: true, description: 'Precision dark HUD plate with cyan beam accent and monospace pacing bar for live drills.',
+        bgColor: '0E0E0F', textWhite: 'F4F4F5', textBlack: '0E0E0F', cyan: '60A5FA', purple: '818CF8', gold: 'FBBF24', bgCard: '0E0E0F', rule: '26272B'
+    },
     'blueprint': {
         name: 'Blueprint Architect', classicDesign: 'blueprint', classicBold: true, bgColor: '0B192C', cyan: '00FFCC', orange: 'FF6B00',
         textWhite: 'FFFFFF', textBlack: '000000', bgCard: '0B192C'

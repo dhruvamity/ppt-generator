@@ -2,16 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+    --df-canvas: #f6f5f4;
+    --df-surface: #ffffff;
+    --df-surface-subtle: #efeeeb;
+    --df-border: #e2e1dc;
+    --df-ink: #121316;
+    --df-muted: #575b66;
+    --df-accent: #004ac6;
+    --ow-font-display: 'Geist', 'Inter', system-ui, sans-serif;
+    --ow-font-text: 'Inter', system-ui, sans-serif;
+    --ow-font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+
 @layer utilities {
     .glass-panel {
-        @apply bg-white/70 backdrop-blur-md border border-white/40 shadow-[0_4px_30px_rgba(0,0,0,0.05)];
+        @apply bg-white/80 backdrop-blur-md border border-black/[0.08] shadow-[0_4px_24px_rgba(12,14,18,0.05)];
+    }
+
+    .hairline-card {
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+    }
+
+    .tabular-nums-strict {
+        font-variant-numeric: tabular-nums lining-nums;
     }
 }
 
 .animate-fade-in-up {
-    animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: fadeInUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(14px);
 }
 
 @keyframes fadeInUp {
@@ -21,7 +43,60 @@
     }
 }
 
+/* Tactile hover and thumb micro-interactions inspired by Notion ow-plate widgets */
+.ow-plate :is(button, [role='button'], [role='tab'], [role='radio'], [role='option'], [role='checkbox'], [role='switch'], [role='slider'][data-ow-area], [data-ow-tap]):not([data-ow-hover='off']) {
+    position: relative;
+}
+
+.ow-plate :is(button, [role='button'], [role='tab'], [role='radio'], [role='option'], [role='checkbox'], [role='switch'], [role='slider']):not(:disabled, [aria-disabled='true']) {
+    cursor: pointer;
+}
+
+.ow-plate :is(button, [role='button'], [role='tab'], [role='radio'], [role='option'], [role='checkbox'], [role='switch'], [role='slider'][data-ow-area], [data-ow-tap]):not([data-ow-hover='off'])::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease;
+}
+
+.ow-plate[data-ow-theme='dark'] :is(button, [role='button'], [role='tab'], [role='radio'], [role='option'], [role='checkbox'], [role='switch'], [role='slider'][data-ow-area], [data-ow-tap]):not([data-ow-hover='off'])::after {
+    background: #ffffff;
+}
+
+.ow-plate [data-ow-thumb] {
+    position: relative;
+    z-index: 1;
+    transition: transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+@media (hover: hover) {
+    .ow-plate :is(button, [role='button'], [role='tab'], [role='radio'], [role='option'], [role='checkbox'], [role='switch'], [role='slider'][data-ow-area], [data-ow-tap]):not([data-ow-hover='off']):not(:disabled, [aria-disabled='true']):hover::after {
+        opacity: 0.08;
+    }
+
+    .ow-plate :is([role='slider'], [role='switch']):not(:disabled, [aria-disabled='true']):hover [data-ow-thumb] {
+        transform: scale(1.08);
+    }
+}
+
+.ow-plate :is(button, [role='button'], [role='tab'], [role='radio'], [role='option'], [role='checkbox'], [role='switch'], [role='slider'][data-ow-area], [data-ow-tap]):not([data-ow-hover='off']):not(:disabled, [aria-disabled='true']):active::after {
+    opacity: 0.14;
+}
+
 /* Override KaTeX Native MathML fonts to match PowerPoint OMML exactly */
 math, mrow, mi, mn, mo, ms {
     font-family: "Cambria Math", "Segoe UI Math", "Asana Math", "Latin Modern Math", serif !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-fade-in-up,
+    .ow-plate * {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        transform: none !important;
+    }
 }
