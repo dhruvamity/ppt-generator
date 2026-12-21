@@ -243,6 +243,66 @@ const DESIGNS = {
             body: { left: 64, top: 156, right: 330, bottom: 56 }, titleTop: 170, watermark: { left: 64, bottom: 20, width: 600, color: '#8A919C' },
         };
     },
+    // Editorial study journal on warm cream paper with dot index rail.
+    opennote: (t) => ({
+        font: "Inter, Arial, sans-serif",
+        display: "Georgia, 'Times New Roman', serif",
+        decorations: [
+            box(0, 0, 1280, 10, { backgroundColor: `#${t.cyan}` }),
+            box(56, 98, 1168, 2, { backgroundColor: `#${t.rule}` }),
+            box(56, 658, 1168, 2, { backgroundColor: `#${t.rule}` }),
+            box(1196, 124, 28, 500, art(28, 500, range(10, i => `<circle cx="14" cy="${20 + i * 50}" r="3" fill="#${t.rule}"/>`))),
+            label(box(860, 672, 364, 24, { color: '#78716C', fontSize: '13px', lineHeight: '24px', textAlign: 'right', fontFamily: "'Courier New', monospace", letterSpacing: '2px' }), 'OPENNOTE · STUDY JOURNAL'),
+        ],
+        header: { left: 56, top: 32, right: 56, height: 52 },
+        badge: { backgroundColor: `#${t.cyan}`, color: '#FAF8F5', padding: '5px 16px', borderRadius: '6px', letterSpacing: '1px' },
+        body: { left: 56, top: 120, right: 112, bottom: 84 }, titleTop: 150, watermark: { left: 56, bottom: 24, width: 640, color: '#78716C' },
+    }),
+    // Swiss gallery layout with an editorial margin spine and crosshair registration mark.
+    chronicle: (t) => ({
+        font: "Inter, Arial, sans-serif",
+        display: "Inter, Arial, sans-serif",
+        decorations: [
+            { behind: true, style: box(0, 0, 52, 720, { backgroundColor: '#EFEEEB' }) },
+            box(52, 0, 2, 720, { backgroundColor: `#${t.rule}` }),
+            box(84, 654, 1132, 2, { backgroundColor: `#${t.rule}` }),
+            box(1176, 30, 40, 40, art(40, 40, `<path d="M20 4v32M4 20h32" stroke="#${t.rule}" stroke-width="2"/><circle cx="20" cy="20" r="8" fill="none" stroke="#${t.cyan}" stroke-width="2"/>`)),
+            label(box(860, 668, 356, 24, { color: '#6B7280', fontSize: '13px', lineHeight: '24px', textAlign: 'right', fontFamily: "'Courier New', monospace", letterSpacing: '2px' }), 'CHRONICLE · PROOF EDITION'),
+        ],
+        header: { left: 84, top: 32, right: 140, height: 48 },
+        badge: { backgroundColor: '#161718', color: '#FFFFFF', padding: '5px 16px', borderRadius: '4px', letterSpacing: '1px' },
+        body: { left: 84, top: 108, right: 84, bottom: 92 }, titleTop: 156, watermark: { left: 84, bottom: 26, width: 620, color: '#6B7280' },
+    }),
+    // Deep forest botanical seminar grid with mint accent cards.
+    evergrid: (t) => ({
+        font: "Inter, Arial, sans-serif",
+        display: "Georgia, serif",
+        decorations: [
+            box(48, 96, 1184, 1, { backgroundColor: '#1E3A2B' }),
+            box(48, 662, 1184, 1, { backgroundColor: '#1E3A2B' }),
+            box(1060, 124, 172, 480, art(172, 480, range(6, i => `<rect x="16" y="${20 + i * 76}" width="140" height="52" rx="8" fill="none" stroke="#1E3A2B" stroke-width="2"/><circle cx="38" cy="${46 + i * 76}" r="5" fill="#${t.cyan}" fill-opacity="0.45"/><path d="M56 ${46 + i * 76}h80" stroke="#1E3A2B" stroke-width="2"/>`))),
+            label(box(860, 674, 372, 24, { color: '#6EE7B7', fontSize: '13px', lineHeight: '24px', textAlign: 'right', fontFamily: "'Courier New', monospace", letterSpacing: '2px', opacity: '0.75' }), 'EVERGRID · SEMINAR SUITE'),
+        ],
+        header: { left: 48, top: 32, right: 48, height: 48 },
+        badge: { backgroundColor: `#${t.cyan}`, color: '#0B1A12', padding: '5px 16px', borderRadius: '6px', fontWeight: '800' },
+        body: { left: 48, top: 120, right: 260, bottom: 84 }, titleTop: 152, watermark: { left: 48, bottom: 24, width: 640, color: '#6EE7B7', opacity: '0.7' },
+    }),
+    // High-contrast dark ow-plate precision instrument layout.
+    obsidian: (t) => ({
+        font: "Inter, Arial, sans-serif",
+        display: "Inter, Arial, sans-serif",
+        decorations: [
+            box(0, 0, 1280, 4, { backgroundColor: `#${t.cyan}` }),
+            box(56, 94, 1168, 1, { backgroundColor: '#26272B' }),
+            box(56, 662, 1168, 1, { backgroundColor: '#26272B' }),
+            label(box(960, 40, 264, 32, { color: '#71717A', fontSize: '13px', lineHeight: '32px', textAlign: 'right', fontFamily: "'Courier New', monospace", letterSpacing: '3px' }), 'DECKFUL // PRECISION'),
+            box(56, 676, 360, 6, { backgroundColor: '#1E293B', borderRadius: '3px' }),
+            box(56, 676, 160, 6, { backgroundColor: `#${t.cyan}`, borderRadius: '3px' }),
+        ],
+        header: { left: 56, top: 32, right: 360, height: 48 },
+        badge: { backgroundColor: `#${t.cyan}`, color: '#09090B', padding: '5px 16px', borderRadius: '999px', fontWeight: '800' },
+        body: { left: 56, top: 118, right: 56, bottom: 84 }, titleTop: 156, watermark: { right: 56, bottom: 24, width: 640, align: 'right', color: '#A1A1AA' },
+    }),
 };
 
 export const SIGNATURE_DESIGN_IDS = Object.keys(DESIGNS);

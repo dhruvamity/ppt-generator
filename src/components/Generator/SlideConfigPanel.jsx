@@ -12,12 +12,12 @@ export default function SlideConfigPanel() {
     };
 
     return (
-        <div className="flex flex-col gap-4">
-            <h3 className="font-label-md text-label-md text-outline uppercase tracking-wider flex items-center gap-2">
-                <Settings2 size={16} /> Title Slide Data
+        <div className="flex flex-col gap-3.5">
+            <h3 className="font-mono text-[11px] text-outline uppercase tracking-wider font-semibold flex items-center gap-2">
+                <Settings2 size={14} /> Title Slide Data
             </h3>
             
-            <div className="flex flex-col gap-4 bg-surface p-4 rounded-xl border border-outline-variant">
+            <div className="flex flex-col gap-3.5 bg-surface-container-lowest p-4 rounded-xl border border-outline-variant">
                 <div>
                     <label className="font-label-sm text-xs font-semibold text-on-surface-variant block mb-1">Title (Primary)</label>
                     <input 
@@ -25,7 +25,7 @@ export default function SlideConfigPanel() {
                         name="mainTitle1"
                         value={config.mainTitle1}
                         onChange={handleChange}
-                        className="w-full bg-surface-container-low border border-outline-variant rounded-lg p-2 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                        className="w-full bg-surface-container-low/60 border border-outline-variant rounded-lg px-2.5 py-2 text-xs font-medium text-on-surface focus:outline-none focus:border-primary focus:bg-surface-container-lowest transition-all"
                     />
                 </div>
                 <div>
@@ -35,7 +35,7 @@ export default function SlideConfigPanel() {
                         name="mainTitle2"
                         value={config.mainTitle2}
                         onChange={handleChange}
-                        className="w-full bg-surface-container-low border border-outline-variant rounded-lg p-2 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                        className="w-full bg-surface-container-low/60 border border-outline-variant rounded-lg px-2.5 py-2 text-xs font-medium text-on-surface focus:outline-none focus:border-primary focus:bg-surface-container-lowest transition-all"
                     />
                 </div>
                 <div>
@@ -45,7 +45,7 @@ export default function SlideConfigPanel() {
                         name="pill1"
                         value={config.pill1}
                         onChange={handleChange}
-                        className="w-full bg-surface-container-low border border-outline-variant rounded-lg p-2 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                        className="w-full bg-surface-container-low/60 border border-outline-variant rounded-lg px-2.5 py-2 text-xs font-medium text-on-surface focus:outline-none focus:border-primary focus:bg-surface-container-lowest transition-all"
                     />
                 </div>
                 <div>
@@ -55,7 +55,7 @@ export default function SlideConfigPanel() {
                         name="pill2"
                         value={config.pill2}
                         onChange={handleChange}
-                        className="w-full bg-surface-container-low border border-outline-variant rounded-lg p-2 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                        className="w-full bg-surface-container-low/60 border border-outline-variant rounded-lg px-2.5 py-2 text-xs font-medium text-on-surface focus:outline-none focus:border-primary focus:bg-surface-container-lowest transition-all"
                     />
                 </div>
                 <div>
@@ -65,7 +65,7 @@ export default function SlideConfigPanel() {
                         name="footer"
                         value={config.footer}
                         onChange={handleChange}
-                        className="w-full bg-surface-container-low border border-outline-variant rounded-lg p-2 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                        className="w-full bg-surface-container-low/60 border border-outline-variant rounded-lg px-2.5 py-2 text-xs font-medium text-on-surface focus:outline-none focus:border-primary focus:bg-surface-container-lowest transition-all"
                     />
                 </div>
                 <div>
@@ -77,7 +77,7 @@ export default function SlideConfigPanel() {
                         onChange={handleChange}
                         placeholder="e.g. Dhruv Sir · Quant Academy"
                         maxLength={60}
-                        className="w-full bg-surface-container-low border border-outline-variant rounded-lg p-2 text-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                        className="w-full bg-surface-container-low/60 border border-outline-variant rounded-lg px-2.5 py-2 text-xs font-medium text-on-surface focus:outline-none focus:border-primary focus:bg-surface-container-lowest transition-all"
                     />
                     <p className="text-[11px] text-on-surface-variant mt-1">Each design places it in a spot that never touches the question or options.</p>
                 </div>

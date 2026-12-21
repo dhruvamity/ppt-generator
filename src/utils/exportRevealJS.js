@@ -62,9 +62,18 @@ export const renderStudyText = (text) => {
     return html;
 };
 
-export const buildRevealHtml = (config, activeSlides, theme, layoutId = 'modern-sidebar', assets = {}, { embedded = false } = {}) => {
+const MOTION_PRESETS = {
+    clean: { transition: 'slide', speed: 'fast' },
+    course: { transition: 'fade', speed: 'default' },
+    stem: { transition: 'slide', speed: 'default' },
+    editorial: { transition: 'fade', speed: 'slow' },
+};
+
+export const buildRevealHtml = (config, activeSlides, theme, layoutId = 'modern-sidebar', assets = {}, { embedded = false, motionPreset = 'clean' } = {}) => {
     const style = key => assets[key] ? `<style>${assets[key]}</style>` : CDN[key];
     const presentation = { ...PRESENTATION_DEFAULTS, ...config };
+    const motion = MOTION_PRESETS[motionPreset] ? motionPreset : 'clean';
+    const revealMotion = MOTION_PRESETS[motion];
     const timerSeconds = Math.max(0, Math.min(3600, Number(presentation.timerSeconds) || 0));
     let htmlContent = `<!DOCTYPE html>
 <html lang="en">
@@ -98,9 +107,30 @@ export const buildRevealHtml = (config, activeSlides, theme, layoutId = 'modern-
         }
 
         #print-slides { display: none; }
-        .answer-opt { border-radius: 10px; transition: background-color .25s ease, box-shadow .25s ease; }
+        .answer-opt { border-radius: 10px; transition: background-color .25s ease, box-shadow .25s ease, transform .25s cubic-bezier(.22,1,.36,1); }
         .answer-opt.visible { background-color: rgba(22, 163, 74, 0.16); box-shadow: 0 0 0 3px #16A34A; }
         .answer-opt.visible::after { content: '✓'; margin-left: auto; padding: 0 12px; color: #16A34A; font-weight: 900; }
+        @keyframes dfSlideEnter {
+            from { opacity: 0; transform: translateY(10px) scale(0.992); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .reveal[data-motion="course"] .slides section.present .slide-container > * {
+            animation: dfSlideEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .reveal[data-motion="stem"] .slides section.present .slide-container [data-poll-choice] {
+            animation: dfSlideEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .reveal[data-motion="editorial"] .slides section.present .slide-container {
+            animation: dfSlideEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .reveal .slides section.present .slide-container,
+            .reveal .slides section.present .slide-container > *,
+            .reveal .slides section.present .slide-container [data-poll-choice] {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
         @media print {
             @page { size: 960pt 540pt; margin: 0; }
             html, body { margin: 0 !important; padding: 0 !important; width: 1280px !important; height: auto !important; overflow: visible !important; }
@@ -112,7 +142,7 @@ export const buildRevealHtml = (config, activeSlides, theme, layoutId = 'modern-
     </style>
 </head>
 <body>
-    <div class="reveal">
+    <div class="reveal" data-motion="${motion}">
         <div class="slides">
 `;
 
@@ -249,20 +279,20 @@ export const buildRevealHtml = (config, activeSlides, theme, layoutId = 'modern-
 
     <!-- Presenter tools: never part of a slide, so print and PDF output stay clean -->
     <style>
-        #presenter-bar { position: fixed; left: 16px; bottom: 16px; z-index: 9999; display: flex; gap: 2px; padding: 5px; border-radius: 12px; background: rgba(15, 23, 42, 0.82); box-shadow: 0 6px 18px rgba(0,0,0,0.35); opacity: 0.35; transition: opacity .2s; font-family: 'Segoe UI', Arial, sans-serif; }
-        #presenter-bar.is-idle:not(:focus-within):not(:hover) { opacity: 0; pointer-events: none; }
-        #presenter-bar:hover, #presenter-bar:focus-within, #presenter-bar:has([data-tool][aria-pressed="true"]) { opacity: 1; }
-        #presenter-bar button { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: #E2E8F0; cursor: pointer; padding: 0; }
+        #presenter-bar { position: fixed; left: 16px; bottom: 16px; z-index: 9999; display: flex; gap: 3px; padding: 6px; border-radius: 14px; background: rgba(14, 14, 15, 0.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 10px 30px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08); opacity: 0.42; transition: opacity .2s ease, transform .2s ease; font-family: 'Segoe UI', Arial, sans-serif; }
+        #presenter-bar.is-idle:not(:focus-within):not(:hover) { opacity: 0; pointer-events: none; transform: translateY(4px); }
+        #presenter-bar:hover, #presenter-bar:focus-within, #presenter-bar:has([data-tool][aria-pressed="true"]) { opacity: 1; transform: translateY(0); }
+        #presenter-bar button { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: #E4E4E7; cursor: pointer; padding: 0; transition: background-color .15s ease, color .15s ease; }
         #presenter-bar button:disabled { opacity:.35; cursor:default; }
-        #presenter-bar button:hover { background: rgba(255,255,255,0.12); }
-        #presenter-bar button[aria-pressed="true"] { background: #F8FAFC; color: #0F172A; }
+        #presenter-bar button:hover { background: rgba(255,255,255,0.12); color: #FFFFFF; }
+        #presenter-bar button[aria-pressed="true"] { background: #F8FAFC; color: #0E0E0F; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
         #presenter-bar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-        #presenter-bar [data-action="color"] span { width: 14px; height: 14px; border-radius: 50%; background: var(--ink, #E11D48); box-shadow: 0 0 0 2px #E2E8F0; }
-        #presenter-bar .sep { width: 1px; margin: 6px 3px; background: rgba(255,255,255,0.18); }
-        #presenter-timer { position: fixed; top: 14px; right: 14px; z-index: 9999; padding: 6px 16px; border-radius: 999px; background: rgba(15, 23, 42, 0.78); color: #F8FAFC; font: 800 26px/1.2 'Segoe UI', Arial, sans-serif; letter-spacing: 1px; font-variant-numeric: tabular-nums; cursor: grab; border: 0; touch-action: none; }
+        #presenter-bar [data-action="color"] span { width: 14px; height: 14px; border-radius: 50%; background: var(--ink, #E11D48); box-shadow: 0 0 0 2px #E4E4E7; }
+        #presenter-bar .sep { width: 1px; margin: 6px 3px; background: rgba(255,255,255,0.16); }
+        #presenter-timer { position: fixed; top: 14px; right: 14px; z-index: 9999; padding: 7px 16px; border-radius: 999px; background: rgba(14, 14, 15, 0.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.16); box-shadow: 0 8px 24px rgba(0,0,0,0.35); color: #F4F4F5; font: 700 24px/1.15 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; cursor: grab; touch-action: none; }
         #presenter-timer[hidden] { display: none; }
-        #presenter-timer[data-state="low"] { background: #B45309; }
-        #presenter-timer[data-state="done"] { background: #DC2626; animation: presenter-pulse 0.9s ease-in-out infinite; }
+        #presenter-timer[data-state="low"] { background: #B45309; border-color: #FCD34D; }
+        #presenter-timer[data-state="done"] { background: #DC2626; border-color: #FCA5A5; animation: presenter-pulse 0.9s ease-in-out infinite; }
         @keyframes presenter-pulse { 50% { transform: scale(1.08); } }
         #presenter-laser { position: fixed; z-index: 60; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #FF2D2D; box-shadow: 0 0 14px 5px rgba(255, 45, 45, 0.6); pointer-events: none; display: none; }
         #presenter-poll { color:#0f172a; background:#fff; border:0; border-radius:16px; padding:24px; width:min(420px,90vw); font:16px/1.45 Arial,sans-serif; }
@@ -309,7 +339,8 @@ export const buildRevealHtml = (config, activeSlides, theme, layoutId = 'modern-
             margin: 0,
             minScale: 0.1,
             maxScale: 3.0,
-            controls: true, progress: true, center: true, hash: ${!embedded}, transition: 'slide',
+            controls: true, progress: true, center: true, hash: ${!embedded},
+            transition: '${revealMotion.transition}', transitionSpeed: '${revealMotion.speed}',
             slideNumber: ${presentation.slideNumbers ? "'c/t'" : 'false'},
             pdfSeparateFragments: false,
             pdfMaxPagesPerSlide: 1,
@@ -340,8 +371,8 @@ export const buildRevealHtml = (config, activeSlides, theme, layoutId = 'modern-
     return htmlContent;
 };
 
-export const exportToRevealJS = (config, activeSlides, theme, layoutId = 'modern-sidebar', assets = {}) => {
-    const htmlContent = buildRevealHtml(config, activeSlides, theme, layoutId, assets);
+export const exportToRevealJS = (config, activeSlides, theme, layoutId = 'modern-sidebar', assets = {}, options = {}) => {
+    const htmlContent = buildRevealHtml(config, activeSlides, theme, layoutId, assets, options);
     const blob = new Blob([htmlContent], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

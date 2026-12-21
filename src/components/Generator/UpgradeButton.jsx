@@ -14,7 +14,7 @@ const loadRazorpayScript = () => {
     });
 };
 
-export default function UpgradeButton() {
+export default function UpgradeButton({ compact = false, className = '' }) {
     const { getToken, isLoaded, isSignedIn } = useAuth();
     const rawBackendUrl = import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
     const backendUrl = rawBackendUrl.replace(/\/+$/, '');
@@ -57,7 +57,7 @@ export default function UpgradeButton() {
                 name: "PPT Generator",
                 description: "Upgrade to Pro",
                 order_id: orderData.order_id,
-                handler: function (response) {
+                handler: function (_response) {
                     // This triggers when payment is successful on the frontend
                     toast.success("Payment Successful! Refreshing your account...");
                     setTimeout(() => window.location.reload(), 2000); 
@@ -65,7 +65,7 @@ export default function UpgradeButton() {
                 prefill: {
                     name: "Pro User",
                 },
-                theme: { color: "#4F46E5" } 
+                theme: { color: "#004AC6" } 
             };
 
             const rzp = new window.Razorpay(options);
@@ -79,12 +79,26 @@ export default function UpgradeButton() {
         }
     };
 
+    if (compact) {
+        return (
+            <button
+                type="button"
+                onClick={handleUpgrade}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary text-on-primary px-3 py-1.5 font-label-md text-xs font-semibold hover:bg-primary-container transition-colors ${className}`}
+            >
+                <Sparkles size={14} aria-hidden="true" />
+                Upgrade to Pro
+            </button>
+        );
+    }
+
     return (
         <button 
+            type="button"
             onClick={handleUpgrade} 
-            className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-500 to-indigo-600 text-white hover:from-purple-600 hover:to-indigo-700 px-4 py-3 rounded-xl font-label-md text-sm transition-all shadow-md shadow-indigo-500/20 mt-2"
+            className={`w-full flex items-center justify-center gap-2 bg-gradient-to-r from-primary to-primary-container text-on-primary hover:opacity-95 px-4 py-3 rounded-xl font-label-md text-sm font-semibold transition-all shadow-sm mt-2 ${className}`}
         >
-            <Sparkles size={18} />
+            <Sparkles size={18} aria-hidden="true" />
             Upgrade to Pro
         </button>
     );

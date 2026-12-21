@@ -149,7 +149,7 @@ export default function LiveSlidePreview({ theme, type = 'title', config, questi
             const readOnly = questionData.kind === 'passage';
             return <div style={{ color: `#${textColor}`, fontSize: questionSize, whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>
                 <h3 style={{ color: `#${optionColor}`, fontWeight: 700, marginBottom: '1cqw' }}>{questionData.title}</h3>
-                <TextBlock value={questionData.qText} renderTables readOnly={readOnly} onChange={value => updateSlideQuestion(questionData.index, value)} />
+                <TextBlock value={questionData.qText} theme={theme} renderTables readOnly={readOnly} onChange={value => updateSlideQuestion(questionData.index, value)} />
                 {questionData.formula && <div style={{ marginTop: '1.4cqw', borderLeft: `0.3cqw solid #${optionColor}`, padding: '0.8cqw 1.2cqw' }}><MathText text={questionData.formula} /></div>}
             </div>;
         }

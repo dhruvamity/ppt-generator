@@ -36,9 +36,11 @@ export async function renderThumbnailPng(svgElement, scale = 1) {
     return encode(await rasterizeThumbnail(svgElement, scale), 'image/png');
 }
 
-export async function renderThumbnailJpg(svgElement) {
+export async function renderThumbnailJpg(svgElement, startQuality = 0.95) {
     const canvas = await rasterizeThumbnail(svgElement, 1);
-    for (const quality of [0.95, 0.85, 0.75, 0.60, 0.45]) {
+    const qualities = [0.95, 0.85, 0.75, 0.60, 0.45].filter((q) => q <= startQuality + 0.001);
+    if (!qualities.length) qualities.push(0.45);
+    for (const quality of qualities) {
         const blob = await encode(canvas, 'image/jpeg', quality);
         if (blob.size < 2_000_000) return blob;
     }

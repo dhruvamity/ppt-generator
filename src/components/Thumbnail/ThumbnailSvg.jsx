@@ -46,8 +46,28 @@ export default function ThumbnailSvg({ template, data, svgRef, className, measur
     const ready = fontsLoaded || fontReady === (data.font || true);
     const layout = useMemo(() => layoutThumbnail(template, data, ready ? measure : estimateTextWidth), [template, data, measure, ready]);
     const paint = value => typeof value === 'string' && value.startsWith('gradient:') ? `url(#${id}-${value.slice(9)})` : value;
+    const tone = data.photo || {};
+    const brightness = Number(tone.brightness ?? 100);
+    const saturation = Number(tone.saturation ?? 100);
+    const warmth = Number(tone.warmth ?? 0);
+    const hasToneFilter = !data.compareOriginal && (brightness !== 100 || saturation !== 100 || warmth !== 0);
+    const bSlope = Math.max(0.4, brightness / 100);
+    const warmR = Math.max(0.5, bSlope * (1 + warmth * 0.0025));
+    const warmB = Math.max(0.5, bSlope * (1 - warmth * 0.0025));
+    const satVal = Math.max(0, saturation / 100);
+
     return <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${layout.width} ${layout.height}`} width="100%" className={className} role="img" aria-label={`${template.name} thumbnail preview`}>
         <defs>
+            {hasToneFilter && (
+                <filter id={`${id}-photo-tone`}>
+                    <feColorMatrix type="saturate" values={satVal.toFixed(2)} />
+                    <feComponentTransfer>
+                        <feFuncR type="linear" slope={warmR.toFixed(3)} />
+                        <feFuncG type="linear" slope={bSlope.toFixed(3)} />
+                        <feFuncB type="linear" slope={warmB.toFixed(3)} />
+                    </feComponentTransfer>
+                </filter>
+            )}
             {layout.defs.map(def => def.type === 'radial'
                 ? <radialGradient key={def.id} id={`${id}-${def.id}`}><stop offset="0%" stopColor={def.color} stopOpacity="0.55" /><stop offset="100%" stopColor={def.color} stopOpacity="0" /></radialGradient>
                 : <linearGradient key={def.id} id={`${id}-${def.id}`} x1={def.x1} y1={def.y1} x2={def.x2} y2={def.y2}>{def.stops.map(([offset, color]) => <stop key={offset} offset={offset} stopColor={color} />)}</linearGradient>)}
@@ -65,7 +85,7 @@ export default function ThumbnailSvg({ template, data, svgRef, className, measur
                 const { slot, image, ring } = node, unit = Math.min(slot.w, slot.h);
                 return <g key={i}>
                     {node.href
-                        ? <image href={node.href} x={image.x} y={image.y} width={image.w} height={image.h} preserveAspectRatio={image.preserve} clipPath={`url(#${id}-clip-${i})`} />
+                        ? <image href={node.href} x={image.x} y={image.y} width={image.w} height={image.h} preserveAspectRatio={image.preserve} clipPath={`url(#${id}-clip-${i})`} filter={hasToneFilter ? `url(#${id}-photo-tone)` : undefined} />
                         : <g clipPath={`url(#${id}-clip-${i})`}>
                             <rect x={slot.x} y={slot.y} width={slot.w} height={slot.h} fill="#D5DAE2" />
                             <circle cx={slot.x + slot.w / 2} cy={slot.y + slot.h * 0.42} r={unit * 0.15} fill="#9AA5B8" />

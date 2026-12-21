@@ -205,21 +205,100 @@ export const useStore = create(
             thumbnailPhoto: null,
             setThumbnailPhoto: (href) => set({ thumbnailPhoto: href }),
 
+            // App UI, Navigation Search, Filters & Preferences
+            searchQuery: '',
+            setSearchQuery: (query) => set({ searchQuery: query }),
+            dashboardView: 'all', // 'all' | 'starred' | 'recent' | 'folder' | 'tag'
+            selectedFolder: null,
+            selectedTag: null,
+            setDashboardView: (view, detail = null) => set({
+                dashboardView: view,
+                selectedFolder: view === 'folder' ? detail : null,
+                selectedTag: view === 'tag' ? detail : null,
+            }),
+            presentationMotion: 'clean', // 'clean' | 'course' | 'stem' | 'editorial'
+            setPresentationMotion: (mode) => set({ presentationMotion: mode }),
+            pptxMode: 'editable', // 'editable' | 'snapshot'
+            setPptxMode: (mode) => set({ pptxMode: mode }),
+
             // Dashboard Persistence (Decks, Themes & Folders)
             recentDecks: [],
             currentDeckId: null,
-            saveCurrentDeck: () => set((state) => saveDeck(state, true) || {}),
-            removeRecentDeck: (id) => set((state) => ({ recentDecks: state.recentDecks.filter(deck => deck.id !== id), ...(state.currentDeckId === id ? { currentDeckId: null } : {}) })),
+            deckMeta: {}, // { [deckId]: { starred?: boolean, folder?: string, tags?: string[] } }
+            recentActivity: [],
+            logActivity: (kind, text, detail = '') => set((state) => ({
+                recentActivity: [{
+                    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+                    kind,
+                    text,
+                    detail,
+                    at: new Date().toISOString(),
+                }, ...state.recentActivity].slice(0, 12),
+            })),
+            toggleDeckStar: (deckId) => set((state) => {
+                const prev = state.deckMeta[deckId] || {};
+                return { deckMeta: { ...state.deckMeta, [deckId]: { ...prev, starred: !prev.starred } } };
+            }),
+            setDeckFolder: (deckId, folder) => set((state) => {
+                const prev = state.deckMeta[deckId] || {};
+                return { deckMeta: { ...state.deckMeta, [deckId]: { ...prev, folder: folder || null } } };
+            }),
+            toggleDeckTag: (deckId, tag) => set((state) => {
+                const prev = state.deckMeta[deckId] || {};
+                const tags = Array.isArray(prev.tags) ? prev.tags : [];
+                const next = tags.includes(tag) ? tags.filter(t => t !== tag) : [...tags, tag];
+                return { deckMeta: { ...state.deckMeta, [deckId]: { ...prev, tags: next } } };
+            }),
+            saveCurrentDeck: () => set((state) => {
+                const patch = saveDeck(state, true);
+                if (!patch) return {};
+                return {
+                    ...patch,
+                    recentActivity: [{
+                        id: `${Date.now().toString(36)}-save`,
+                        kind: 'save',
+                        text: `Saved "${patch.recentDecks?.[0]?.title || 'Deck'}"`,
+                        detail: `${state.activeSlides.length} items`,
+                        at: new Date().toISOString(),
+                    }, ...state.recentActivity].slice(0, 12),
+                };
+            }),
+            removeRecentDeck: (id) => set((state) => {
+                const nextMeta = { ...state.deckMeta };
+                delete nextMeta[id];
+                return {
+                    recentDecks: state.recentDecks.filter(deck => deck.id !== id),
+                    deckMeta: nextMeta,
+                    ...(state.currentDeckId === id ? { currentDeckId: null } : {}),
+                };
+            }),
             
             savedThemes: [],
             addSavedTheme: (theme) => set((state) => ({ 
                 savedThemes: [...state.savedThemes, theme] 
             })),
+            removeSavedTheme: (id) => set((state) => ({
+                savedThemes: state.savedThemes.filter(theme => theme.id !== id),
+                ...(state.themeId === id ? { themeId: DEFAULT_THEME_ID } : {}),
+            })),
 
             folders: ['Maths Practice', 'CAT Quant', 'Aptitude Drills'],
-            addFolder: (folderName) => set((state) => ({
-                folders: [...state.folders, folderName]
-            })),
+            addFolder: (folderName) => set((state) => {
+                const trimmed = String(folderName || '').trim();
+                if (!trimmed || state.folders.includes(trimmed)) return {};
+                return { folders: [...state.folders, trimmed] };
+            }),
+            removeFolder: (folderName) => set((state) => {
+                const nextMeta = Object.fromEntries(Object.entries(state.deckMeta).map(([id, meta]) => [
+                    id,
+                    meta.folder === folderName ? { ...meta, folder: null } : meta,
+                ]));
+                return {
+                    folders: state.folders.filter(f => f !== folderName),
+                    deckMeta: nextMeta,
+                    ...(state.selectedFolder === folderName ? { dashboardView: 'all', selectedFolder: null } : {}),
+                };
+            }),
 
             // Actions for routing
             loadDeck: (deck) => set({
@@ -246,13 +325,16 @@ export const useStore = create(
         {
             name: 'slidegen-storage', 
             partialize: (state) => Object.fromEntries(
-                Object.entries(state).filter(([key]) => key !== 'isParsing' && key !== 'thumbnailPhoto')
+                Object.entries(state).filter(([key]) => !['isParsing', 'thumbnailPhoto', 'searchQuery'].includes(key))
             ),
             onRehydrateStorage: () => (state) => {
                 if (state) {
                     state.isParsing = false;
+                    state.searchQuery = '';
                     state.config = { ...initialConfig, ...state.config };
                     if (!state.themeId) state.themeId = DEFAULT_THEME_ID;
+                    if (!state.deckMeta) state.deckMeta = {};
+                    if (!state.recentActivity) state.recentActivity = [];
                 }
             }
         }

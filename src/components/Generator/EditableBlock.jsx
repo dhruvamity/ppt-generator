@@ -1,7 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import MathRenderer from './MathRenderer';
 
-export default function EditableBlock({ value, onChange, className, style, renderTables = false, readOnly = false }) {
+function isLightHex(hex) {
+    const clean = String(hex || '').replace('#', '').trim();
+    if (clean.length !== 6) return false;
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return false;
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.56;
+}
+
+export default function EditableBlock({ value, onChange, className, style, renderTables = false, readOnly = false, theme }) {
     const [isEditing, setIsEditing] = useState(false);
     const [tempValue, setTempValue] = useState(value || '');
 
@@ -9,32 +19,33 @@ export default function EditableBlock({ value, onChange, className, style, rende
         setTempValue(value || '');
     }, [value]);
 
-    const handleBlur = () => {
+    const handleCommit = () => {
         setIsEditing(false);
         if (tempValue !== value) onChange(tempValue);
     };
 
+    const handleKeyDown = (e) => {
+        if (e.key === 'Escape') {
+            setTempValue(value || '');
+            setIsEditing(false);
+        } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+            e.preventDefault();
+            handleCommit();
+        }
+    };
+
     const renderTextWithMath = (text) => {
         if (!text) return null;
-
-        // Safely split the text by $ signs.
-        // Odd indices will be math, even indices will be text.
         const parts = text.split('$');
-
         return parts.map((part, index) => {
-            // Keep empty spans for stable React rendering keys
             if (part === '') return <span key={index}></span>;
-
-            // If it's an odd index, it was wrapped in $, so it's math
             if (index % 2 !== 0) {
                 return (
                     <span key={index} style={{ display: 'inline-block', verticalAlign: 'middle', padding: '0 0.12em' }}>
-                        {/* \displaystyle forces fractions to be tall like on real paper */}
                         <MathRenderer math={part.trimStart().startsWith('\\displaystyle') ? part : `\\displaystyle ${part}`} />
                     </span>
                 );
             }
-            // Even index is standard text
             return <span key={index} style={{ whiteSpace: 'pre-wrap' }}>{part}</span>;
         });
     };
@@ -76,14 +87,22 @@ export default function EditableBlock({ value, onChange, className, style, rende
         return blocks;
     };
 
+    const lightSlide = isLightHex(theme?.bgColor);
+
     if (isEditing) {
         return (
             <textarea
                 autoFocus
                 value={tempValue}
                 onChange={(e) => setTempValue(e.target.value)}
-                onBlur={handleBlur}
-                className="w-full min-h-[4em] bg-black/40 border-2 border-dashed border-blue-400 rounded p-3 text-inherit font-mono outline-none resize-y"
+                onBlur={handleCommit}
+                onKeyDown={handleKeyDown}
+                aria-label="Edit block text"
+                className={`w-full min-h-[4em] rounded-lg p-3 font-mono outline-none resize-y border-2 shadow-sm ${
+                    lightSlide
+                        ? 'bg-white/95 text-slate-900 border-primary'
+                        : 'bg-neutral-950/90 text-white border-sky-400'
+                }`}
                 style={{ ...style, fontSize: '0.85em' }}
             />
         );
@@ -92,8 +111,8 @@ export default function EditableBlock({ value, onChange, className, style, rende
     return (
         <div
             onClick={readOnly ? undefined : () => setIsEditing(true)}
-            className={`cursor-pointer hover:outline hover:outline-1 hover:outline-dashed hover:outline-white/50 rounded transition-all duration-200 ${className || ''}`}
-            title={readOnly ? undefined : 'Click to edit text'}
+            className={`${readOnly ? '' : `cursor-pointer hover:outline hover:outline-1 hover:outline-dashed ${lightSlide ? 'hover:outline-primary/60' : 'hover:outline-white/60'} rounded transition-all duration-150`} ${className || ''}`}
+            title={readOnly ? undefined : 'Click to edit text (Esc cancels, Ctrl+Enter saves)'}
             style={{ lineHeight: 'inherit', ...style }}
         >
             {renderContent(value)}
